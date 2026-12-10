@@ -329,6 +329,48 @@ GLOBAL_FEEDS = {
         ("News", ["https://www.fca.org.uk/news/rss.xml"]),
         ("Publication", ["https://www.fca.org.uk/publications/rss.xml"]),
     ],
+    # ---- added 2026-12-11 (feeds that passed tools/probe_feeds.py) ----
+    "SFC": [("Press Release", ["https://www.sfc.hk/en/RSS-Feeds/Press-releases"])],
+    "JFSA": [("News", ["https://www.fsa.go.jp/fsaEnNewsList_rss2.xml"])],
+    "HKEX": [("News Release", ["https://www.hkex.com.hk/Services/RSS-Feeds/News-Releases?sc_lang=en"])],
+    "JPX": [("News", ["https://www.jpx.co.jp/english/rss/jpx-news.xml"])],
+    "ESMA": [("News", ["https://www.esma.europa.eu/rss.xml"])],
+    "ECB": [("Supervision", ["https://www.bankingsupervision.europa.eu/rss/press.html"])],
+    "AMF": [("News", ["https://www.amf-france.org/en/flux-rss/display/21"])],
+    "FINMA": [("News", ["https://www.finma.ch/en/rss/news/"])],
+    "AFM": [("News", ["https://www.afm.nl/en/rss"])],
+    "FMA-AT": [("News", ["https://www.fma.gv.at/en/feed/"])],
+    "DFSA": [("News", ["https://www.dfsa.ae/rss"])],
+    "CFTC": [("Press Release", ["https://www.cftc.gov/RSS/RSSGP/rssgp.xml"]),
+             ("Enforcement", ["https://www.cftc.gov/RSS/RSSENF/rssenf.xml"])],
+    "FED": [("Enforcement", ["https://www.federalreserve.gov/feeds/press_enforcement.xml"])],
+    "OCC": [("News", ["https://www.occ.gov/rss/occ_news.xml"])],
+    "OSC": [("News", ["https://feeds.feedburner.com/rss_osc_headlines_en"]),
+            ("Order", ["https://feeds.feedburner.com/rss_osc_orders_rulings_decisions_en"])],
+    "CIRO": [("News", ["https://www.ciro.ca/rss.xml"])],
+    "NASDAQ": [("Trader Notice", ["https://www.nasdaqtrader.com/rss.aspx?feed=currentheadlines&categorylist=105"])],
+}
+# region and full name of every source (saved in index.json so the page builds its region switch)
+SOURCES = {
+    "SEBI": ("India", "Securities and Exchange Board of India"), "NSE": ("India", "National Stock Exchange"),
+    "BSE": ("India", "BSE"),
+    "SFC": ("APAC", "Securities and Futures Commission, Hong Kong"), "JFSA": ("APAC", "Financial Services Agency, Japan"),
+    "HKEX": ("APAC", "Hong Kong Exchanges and Clearing"), "JPX": ("APAC", "Japan Exchange Group"),
+    "FCA": ("EMEA", "Financial Conduct Authority, UK"), "ESMA": ("EMEA", "European Securities and Markets Authority"),
+    "ECB": ("EMEA", "ECB Banking Supervision"), "AMF": ("EMEA", "Autorité des marchés financiers, France"),
+    "FINMA": ("EMEA", "FINMA, Switzerland"), "AFM": ("EMEA", "AFM, Netherlands"),
+    "FMA-AT": ("EMEA", "Financial Market Authority, Austria"), "DFSA": ("EMEA", "Dubai Financial Services Authority"),
+    "SEC": ("AMER", "Securities and Exchange Commission, US"), "FINRA": ("AMER", "FINRA, US"),
+    "CFTC": ("AMER", "Commodity Futures Trading Commission, US"), "FED": ("AMER", "Federal Reserve, US"),
+    "OCC": ("AMER", "Office of the Comptroller of the Currency, US"), "OSC": ("AMER", "Ontario Securities Commission"),
+    "CIRO": ("AMER", "Canadian Investment Regulatory Organization"), "NASDAQ": ("AMER", "Nasdaq Trader"),
+}
+# looked for and NOT available as a free feed yet (shown on the page as gaps)
+GAPS = {
+    "APAC": ["MAS (Singapore)", "ASIC (Australia)", "SGX", "ASX", "FSC (Korea)", "SC (Malaysia)", "FMA (New Zealand)", "CSRC (China)"],
+    "EMEA": ["BaFin (Germany)", "Central Bank of Ireland", "CONSOB (Italy)", "CNMV (Spain)", "FSCA (South Africa)",
+             "LSE company news (paid)", "Euronext", "Deutsche Börse"],
+    "AMER": ["NFA (US)", "CME Group", "CVM (Brazil)", "CNBV (Mexico)"],
 }
 # SEC asks automated clients to name themselves with a contact address
 SEC_UA = "regwatch/1.0" + (f" ({os.getenv('SEC_CONTACT')})" if os.getenv("SEC_CONTACT") else "")
@@ -390,17 +432,46 @@ def parse_feed_date(pub, title=""):
     return None
 
 
+ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def _kid(e, *names):
+    """child text by local name: works for RSS 2.0, RSS 1.0/RDF and Atom namespaces"""
+    for c in e:
+        if c.tag.split("}")[-1] in names and (c.text or "").strip():
+            return c.text.strip()
+    return ""
+
+
 def parse_rss(xml_bytes, src, kind):
     out = []
     root = ET.fromstring(xml_bytes)
-    for it in root.iter("item"):
-        title = it.findtext("title") or ""
-        link = (it.findtext("link") or it.findtext("guid") or "").strip()
-        pub = (it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date")
-               or it.findtext("published") or it.findtext("updated") or "").strip()
+    for e in root.iter(ATOM + "entry"):  # Atom feeds
+        title = _kid(e, "title")
+        if not title:
+            continue
+        ln = e.find(ATOM + "link[@rel='alternate']")
+        if ln is None:
+            ln = e.find(ATOM + "link")
+        link = (ln.get("href") if ln is not None else "") or _kid(e, "id")
+        if not link.strip():
+            continue
+        pub = _kid(e, "published", "updated")
+        desc = re.sub(r"<[^>]+>", " ", _kid(e, "summary", "content"))
+        out.append(item(src, kind, title, link.strip(), iso(parse_feed_date(pub, title)), cat=kind, extra=desc))
+    for it in root.iter():  # RSS 2.0 and RSS 1.0 (RDF)
+        if it.tag.split("}")[-1] != "item":
+            continue
+        title = _kid(it, "title")
+        if not title:
+            continue
+        link = _kid(it, "link", "guid") or it.get("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}about", "")
+        if not link:
+            continue
+        pub = _kid(it, "pubDate", "date", "published", "updated")
         d = parse_feed_date(pub, title)
         k = fca_kind(link, kind) if src == "FCA" else kind
-        desc = re.sub(r"<[^>]+>", " ", it.findtext("description") or "")
+        desc = re.sub(r"<[^>]+>", " ", _kid(it, "description"))
         out.append(item(src, k, title, link, iso(d), cat=k, extra=desc))
     return out
 
@@ -651,7 +722,8 @@ def run():
 
     save_json(os.path.join(DATA, "index.json"),
               {"updated": now, "keep_days": keep_n, "backfill": bf, "status": status, "days": days, "library": len(lib_items),
-               "prefix": PREFIX})
+               "prefix": PREFIX,
+               "sources": {k: {"region": v[0], "name": v[1]} for k, v in SOURCES.items()}, "gaps": GAPS})
     log("saved days", len(days), "items", sum(x["n"] for x in days), "library", len(lib_items))
     return 0 if any(v["ok"] for k, v in status.items() if k in ("SEBI", "NSE", "BSE", *GLOBAL_FEEDS)) else 1
 

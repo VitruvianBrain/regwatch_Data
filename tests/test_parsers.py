@@ -51,3 +51,13 @@ def test_all():
 
 if __name__ == "__main__":
     test_all()
+
+# --- Atom and RSS 1.0 (RDF) feeds (added for APAC/EMEA/AMER regulators) ---
+atom = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>ESMA publishes guidelines</title><link rel="alternate" href="https://www.esma.europa.eu/press-news/esma-news/x"/><updated>2026-12-10T09:00:00Z</updated><summary>&lt;p&gt;Text&lt;/p&gt;</summary></entry></feed>"""
+r = f.parse_rss(atom, "ESMA", "News")
+assert len(r) == 1 and r[0]["url"].endswith("/x") and r[0]["date"] == "2026-12-10T14:30+05:30", r
+rdf = b"""<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/"><item rdf:about="https://www.fsa.go.jp/en/news/2026/a.html"><title>FSA notice</title><link>https://www.fsa.go.jp/en/news/2026/a.html</link><dc:date>2026-12-09T17:00:00+09:00</dc:date></item></rdf:RDF>"""
+r = f.parse_rss(rdf, "JFSA", "News")
+assert len(r) == 1 and r[0]["title"] == "FSA notice" and r[0]["date"] == "2026-12-09T13:30+05:30", r
+assert all(k in f.SOURCES for k in f.GLOBAL_FEEDS), "every feed needs a region"
+print("feed formats ok")
