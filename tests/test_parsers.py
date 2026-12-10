@@ -61,3 +61,9 @@ r = f.parse_rss(rdf, "JFSA", "News")
 assert len(r) == 1 and r[0]["title"] == "FSA notice" and r[0]["date"] == "2026-12-09T13:30+05:30", r
 assert all(k in f.SOURCES for k in f.GLOBAL_FEEDS), "every feed needs a region"
 print("feed formats ok")
+
+# guid before link (HKEX, SFC, FINMA, AFM): the real link must win
+hk = b"""<rss><channel><item><guid isPermaLink="false">{F57F6ECE-06CE}</guid><title>HKEX to Launch RMB Gold Futures</title><link>https://www.hkex.com.hk/News/News-Release/2026/261207news?sc_lang=en</link><pubDate>Mon, 07 Dec 2026 15:44:00 +0800</pubDate></item></channel></rss>"""
+r = f.parse_rss(hk, "HKEX", "News Release")
+assert r and r[0]["url"].startswith("https://www.hkex.com.hk/News/"), r
+print("guid-before-link ok")

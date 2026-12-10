@@ -436,10 +436,12 @@ ATOM = "{http://www.w3.org/2005/Atom}"
 
 
 def _kid(e, *names):
-    """child text by local name: works for RSS 2.0, RSS 1.0/RDF and Atom namespaces"""
-    for c in e:
-        if c.tag.split("}")[-1] in names and (c.text or "").strip():
-            return c.text.strip()
+    """child text by local name, in the order the names are given (so <link> wins over an earlier <guid>);
+    works for RSS 2.0, RSS 1.0/RDF and Atom namespaces"""
+    for n in names:
+        for c in e:
+            if c.tag.split("}")[-1] == n and (c.text or "").strip():
+                return c.text.strip()
     return ""
 
 
@@ -465,7 +467,10 @@ def parse_rss(xml_bytes, src, kind):
         title = _kid(it, "title")
         if not title:
             continue
-        link = _kid(it, "link", "guid") or it.get("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}about", "")
+        link = _kid(it, "link")
+        if not re.match(r"^https?://", link, re.I):  # guid is only a link when it looks like one
+            g = _kid(it, "guid") or it.get("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}about", "")
+            link = g if re.match(r"^https?://", g, re.I) else link
         if not link:
             continue
         pub = _kid(it, "pubDate", "date", "published", "updated")
@@ -659,7 +664,9 @@ def run():
                 old = load_json(path, [])
                 if not isinstance(old, list):
                     continue
-                keep = [o for o in old if isinstance(o, dict) and o.get("date")]  # drop legacy undated rows
+                # drop legacy undated rows, and regulator-feed rows saved without a link (fixed 2026-12-11)
+                keep = [o for o in old if isinstance(o, dict) and o.get("date")
+                        and (o.get("url") or o.get("src") not in GLOBAL_FEEDS)]
                 if len(keep) != len(old):
                     save_json(path, keep)
                 for o in keep:
