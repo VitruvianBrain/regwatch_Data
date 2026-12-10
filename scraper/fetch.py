@@ -553,8 +553,8 @@ def backfill(state, now_dt, days_dir):
 def run():
     now_dt = dt.datetime.now(IST)
     now, today = iso(now_dt), now_dt.strftime("%Y-%m-%d")
-    keep = max(KEEP_DAYS, HISTORY_DAYS if BACKFILL_DAYS > 0 else 0)
-    cut = (now_dt - dt.timedelta(days=keep - 1)).strftime("%Y-%m-%d")
+    keep_n = max(KEEP_DAYS, HISTORY_DAYS if BACKFILL_DAYS > 0 else 0)
+    cut = (now_dt - dt.timedelta(days=keep_n - 1)).strftime("%Y-%m-%d")
     idx = load_json(os.path.join(DATA, "index.json"), {})
     status = idx.get("status") if isinstance(idx.get("status"), dict) else {}
     new_feed, rss = [], []
@@ -650,7 +650,7 @@ def run():
     save_json(lib_path, {"updated": now, "items": lib_items})
 
     save_json(os.path.join(DATA, "index.json"),
-              {"updated": now, "keep_days": keep, "backfill": bf, "status": status, "days": days, "library": len(lib_items),
+              {"updated": now, "keep_days": keep_n, "backfill": bf, "status": status, "days": days, "library": len(lib_items),
                "prefix": PREFIX})
     log("saved days", len(days), "items", sum(x["n"] for x in days), "library", len(lib_items))
     return 0 if any(v["ok"] for k, v in status.items() if k in ("SEBI", "NSE", "BSE", *GLOBAL_FEEDS)) else 1
