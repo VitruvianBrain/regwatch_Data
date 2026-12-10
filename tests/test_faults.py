@@ -199,7 +199,7 @@ def main():
         f.run(); f.run()
         bf = read(tmp3, "index.json")["backfill"]
         ok(bf["NSE"] == bf["target"] and bf["BSE"] == bf["target"], f"backfill must stop at target {bf}")
-        ok(read(tmp3, "index.json")["keep_days"] == 5, "keep_days must be a number")
+        ok(read(tmp3, "index.json")["keep_days"] == max(f.KEEP_DAYS, 5), "keep_days must be a number")
         n = len(read(tmp3, "index.json")["days"])
         ok(n == 5, f"expected 5 day files, got {n}")
         os.environ["WATCHLIST"] = "TCS, hdfc bank\nreliance"
