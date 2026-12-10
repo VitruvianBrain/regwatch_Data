@@ -1,0 +1,21 @@
+name: probe-feeds
+# Step 1 of the regulator expansion: try candidate feeds once, report which work. Changes no data.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/probe_feeds.py"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q requests
+      - run: python tools/probe_feeds.py
+      - uses: actions/upload-artifact@v4
+        with: {name: probe_report, path: probe_report.json}
