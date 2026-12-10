@@ -6,45 +6,23 @@ import requests
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 # (code, region, name, homepage or news page, [candidate feed urls])
-C = [
- # ---- APAC ----
- ("MAS","APAC","Monetary Authority of Singapore","https://www.mas.gov.sg/news",["https://www.mas.gov.sg/rss/news","https://www.mas.gov.sg/news/rss","https://www.mas.gov.sg/rss"]),
- ("SFC","APAC","Securities and Futures Commission (HK)","https://www.sfc.hk/en/RSS-Feeds",["https://apps.sfc.hk/edistributionWeb/gateway/EN/news-and-announcements/news/rss","https://www.sfc.hk/en/RSS-Feeds/Press-releases","https://www.sfc.hk/-/media/EN/RSS/rss_news_en.xml"]),
- ("ASIC","APAC","Australian Securities and Investments Commission","https://asic.gov.au/about-asic/news-centre/rss-feeds/",["https://asic.gov.au/rss/media-releases","https://asic.gov.au/about-asic/news-centre/find-a-media-release/rss","https://asic.gov.au/rss.xml"]),
- ("JFSA","APAC","Financial Services Agency (Japan)","https://www.fsa.go.jp/en/",["https://www.fsa.go.jp/fsaEnNewsList_rss2.xml","https://www.fsa.go.jp/en/rss.xml"]),
- ("FMA","APAC","Financial Markets Authority (NZ)","https://www.fma.govt.nz/news/",["https://www.fma.govt.nz/news/rss/","https://www.fma.govt.nz/rss/"]),
- ("SC","APAC","Securities Commission Malaysia","https://www.sc.com.my/resources/media/media-release",["https://www.sc.com.my/rss","https://www.sc.com.my/rss/media-release"]),
- ("HKEX","APAC","Hong Kong Exchanges and Clearing","https://www.hkex.com.hk/News/News-Release?sc_lang=en",["https://www.hkex.com.hk/Services/RSS-Feeds/News-Releases?sc_lang=en","https://www.hkex.com.hk/Services/RSS-Feeds/Regulatory-Announcements?sc_lang=en"]),
- ("SGX","APAC","Singapore Exchange","https://www.sgx.com/media-centre",["https://www.sgx.com/rss/media-releases","https://www.sgx.com/media-centre/rss"]),
- ("ASX","APAC","ASX","https://www.asx.com.au/about/media-centre",["https://www.asx.com.au/rss/media-releases","https://www.asx.com.au/about/media-centre/rss"]),
- ("JPX","APAC","Japan Exchange Group","https://www.jpx.co.jp/english/",["https://www.jpx.co.jp/english/rss/jpx-news.xml","https://www.jpx.co.jp/english/rss/index.xml"]),
- ("FSC","APAC","Financial Services Commission (Korea)","https://www.fsc.go.kr/eng/pr010101",["https://www.fsc.go.kr/eng/rss","https://www.fsc.go.kr/about/fsc_rss"]),
- # ---- EMEA ----
- ("ESMA","EMEA","European Securities and Markets Authority","https://www.esma.europa.eu/press-news/esma-news",["https://www.esma.europa.eu/rss.xml","https://www.esma.europa.eu/press-news/esma-news/rss.xml"]),
- ("ECB-SSM","EMEA","ECB Banking Supervision","https://www.bankingsupervision.europa.eu/press/html/index.en.html",["https://www.bankingsupervision.europa.eu/rss/press.html","https://www.bankingsupervision.europa.eu/rss/press.xml"]),
- ("BaFin","EMEA","BaFin (Germany)","https://www.bafin.de/EN/Homepage/homepage_node.html",["https://www.bafin.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed_en.xml","https://www.bafin.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed.xml"]),
- ("AMF","EMEA","Autorité des marchés financiers (France)","https://www.amf-france.org/en/news-publications",["https://www.amf-france.org/en/rss","https://www.amf-france.org/en/flux-rss/display/21"]),
- ("FINMA","EMEA","FINMA (Switzerland)","https://www.finma.ch/en/news/",["https://www.finma.ch/en/rss/news/","https://www.finma.ch/en/news/rss/"]),
- ("CBI","EMEA","Central Bank of Ireland","https://www.centralbank.ie/news-media",["https://www.centralbank.ie/rss/press-releases","https://www.centralbank.ie/news-media/rss"]),
- ("AFM","EMEA","AFM (Netherlands)","https://www.afm.nl/en/sector/actueel",["https://www.afm.nl/en/rss","https://www.afm.nl/en/rss/nieuws"]),
- ("CONSOB","EMEA","CONSOB (Italy)","https://www.consob.it/web/consob-and-its-activities/news",["https://www.consob.it/web/consob-and-its-activities/news/-/rss","https://www.consob.it/rss"]),
- ("CNMV","EMEA","CNMV (Spain)","https://www.cnmv.es/portal/home.aspx?lang=en",["https://www.cnmv.es/portal/RSS/RSS.aspx?lang=en","https://www.cnmv.es/Portal/RSS/Hechos.aspx?lang=en"]),
- ("DFSA","EMEA","Dubai Financial Services Authority","https://www.dfsa.ae/news",["https://www.dfsa.ae/rss","https://www.dfsa.ae/news/rss"]),
- ("FSCA","EMEA","Financial Sector Conduct Authority (South Africa)","https://www.fsca.co.za/News%20Documents/Forms/AllItems.aspx",["https://www.fsca.co.za/rss"]),
- ("LSEG","EMEA","London Stock Exchange Group","https://www.lseg.com/en/media-centre",["https://www.lseg.com/en/media-centre/press-releases/rss","https://www.lseg.com/rss"]),
- ("Euronext","EMEA","Euronext","https://www.euronext.com/en/about/media/euronext-press-releases",["https://www.euronext.com/en/rss/press-releases","https://www.euronext.com/rss"]),
- ("DBAG","EMEA","Deutsche Börse Group","https://www.deutsche-boerse.com/dbg-en/media/press-releases",["https://www.deutsche-boerse.com/dbg-en/media/press-releases/rss","https://www.deutsche-boerse.com/resource/rss/dbg-en"]),
- # ---- AMER ----
- ("CFTC","AMER","Commodity Futures Trading Commission","https://www.cftc.gov/PressRoom/PressReleases",["https://www.cftc.gov/RSS/RSSGP/rssgp.xml","https://www.cftc.gov/RSS/RSSENF/rssenf.xml"]),
- ("FED","AMER","Federal Reserve (enforcement)","https://www.federalreserve.gov/newsevents/pressreleases.htm",["https://www.federalreserve.gov/feeds/press_enforcement.xml","https://www.federalreserve.gov/feeds/press_bcreg.xml"]),
- ("OCC","AMER","Office of the Comptroller of the Currency","https://www.occ.gov/news-events/newsroom/index-newsroom.html",["https://www.occ.gov/rss/occ_news.xml","https://www.occ.gov/news-issuances/news-releases/rss.xml"]),
- ("NFA","AMER","National Futures Association","https://www.nfa.futures.org/news/index.html",["https://www.nfa.futures.org/rss/news.xml","https://www.nfa.futures.org/news/rss.xml"]),
- ("OSC","AMER","Ontario Securities Commission","https://www.osc.ca/en/news-events/news",["https://www.osc.ca/en/rss.xml","https://www.osc.ca/en/news-events/news/rss"]),
- ("CIRO","AMER","Canadian Investment Regulatory Organization","https://www.ciro.ca/newsroom",["https://www.ciro.ca/rss.xml","https://www.ciro.ca/newsroom/rss"]),
- ("CVM","AMER","CVM (Brazil)","https://www.gov.br/cvm/pt-br/assuntos/noticias",["https://www.gov.br/cvm/pt-br/assuntos/noticias/RSS","https://www.gov.br/cvm/pt-br/RSS"]),
- ("CNBV","AMER","CNBV (Mexico)","https://www.gob.mx/cnbv/prensa",["https://www.gob.mx/cnbv/prensa.rss","https://www.gob.mx/cnbv/archivo/prensa.rss"]),
- ("NASDAQ","AMER","Nasdaq Trader notices","https://www.nasdaqtrader.com/Trader.aspx?id=archiveheadlines&cat_id=105",["https://www.nasdaqtrader.com/rss.aspx?feed=currentheadlines&categorylist=105","https://www.nasdaqtrader.com/rss.aspx?feed=currentheadlines"]),
- ("CME","AMER","CME Group notices","https://www.cmegroup.com/notices.html",["https://www.cmegroup.com/rss/notices.xml","https://www.cmegroup.com/media-room/press-releases.rss"]),
+C = [  # round 2: only sources that failed in round 1, with new guesses
+ ("OSC","AMER","Ontario Securities Commission","https://www.osc.gov.on.ca/en/rss_index.htm",["https://feeds.feedburner.com/rss_osc_headlines_en","https://feeds.feedburner.com/rss_osc_orders_rulings_decisions_en"]),
+ ("FMA-AT","EMEA","Financial Market Authority (Austria)","https://www.fma.gv.at/en/rss-newsfeed/",["https://www.fma.gv.at/en/feed/","https://www.fma.gv.at/feed/"]),
+ ("BaFin","EMEA","BaFin (Germany)","https://www.bafin.de/EN/Service/TopNavigation/RSS/rss_node_en.html",["https://www.bafin.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed_Pressemitteilungen.xml","https://www.bafin.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed_Meldungen.xml"]),
+ ("MAS","APAC","Monetary Authority of Singapore","https://www.mas.gov.sg/news/media-releases",["https://www.mas.gov.sg/rss/media-releases","https://www.mas.gov.sg/api/v1/rss/media-releases"]),
+ ("CBI","EMEA","Central Bank of Ireland","https://www.centralbank.ie/rss",["https://www.centralbank.ie/rss/news","https://www.centralbank.ie/rss/press-releases.xml"]),
+ ("CNMV","EMEA","CNMV (Spain)","https://www.cnmv.es/portal/Otros/RSS.aspx?lang=en",["https://www.cnmv.es/portal/RSS/RSSNovedades.aspx?lang=en"]),
+ ("CONSOB","EMEA","CONSOB (Italy)","https://www.consob.it/web/consob-and-its-activities/rss",["https://www.consob.it/o/rss/news"]),
+ ("CVM","AMER","CVM (Brazil)","https://www.gov.br/cvm/pt-br/assuntos/noticias",["https://www.gov.br/cvm/pt-br/assuntos/noticias/RSS","https://www.gov.br/cvm/pt-br/assuntos/noticias/rss.xml"]),
+ ("NFA","AMER","National Futures Association","https://www.nfa.futures.org/news/newsRel.asp",["https://www.nfa.futures.org/news/rss/newsRelease.xml","https://www.nfa.futures.org/rss/nfa-news.xml"]),
+ ("SGX","APAC","Singapore Exchange","https://www.sgx.com/regulation/news",["https://api.sgx.com/announcements/v1.1/?periodstart=&pagestart=0&pagesize=5"]),
+ ("FSC","APAC","Financial Services Commission (Korea)","https://www.fsc.go.kr/eng/pr010101",["https://www.fsc.go.kr/eng/rss/pr010101"]),
+ ("SECP","APAC","Securities and Exchange Commission of Pakistan","https://www.secp.gov.pk/media-center/press-releases/",["https://www.secp.gov.pk/feed/"]),
+ ("SECPH","APAC","SEC Philippines","https://www.sec.gov.ph/news/",["https://www.sec.gov.ph/feed/"]),
+ ("CMA-KE","EMEA","Capital Markets Authority (Kenya)","https://www.cma.or.ke/",["https://www.cma.or.ke/feed/"]),
+ ("SFSA","EMEA","Finansinspektionen (Sweden)","https://www.fi.se/en/published/",["https://www.fi.se/en/published/rss/","https://www.fi.se/en/rss/"]),
+ ("FSA-DK","EMEA","Finanstilsynet (Denmark)","https://www.dfsa.dk/news",["https://www.dfsa.dk/rss"]),
 ]
 
 def feed_info(b):
