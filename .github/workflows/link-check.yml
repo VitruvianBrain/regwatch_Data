@@ -1,0 +1,20 @@
+name: link-check
+# Opens the newest links of every source once. Changes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/check_links.py"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git fetch --depth 1 origin data && git archive FETCH_HEAD data | tar -x
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q requests && python tools/check_links.py
