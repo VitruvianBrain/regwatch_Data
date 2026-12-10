@@ -1,0 +1,77 @@
+name: fetch-data
+
+# main = robot code. data = the published data (one commit, served by GitHub Pages).
+# Hourly runs are started by the Cloudflare Worker "regwatch-timer". The schedule below is a daily backup.
+
+on:
+  schedule:
+    - cron: "20 17 * * *"
+  workflow_dispatch:
+    inputs:
+      backfill_pages:
+        description: "SEBI library pages per section (60 = full load)"
+        default: "2"
+      backfill_days:
+        description: "Older NSE/BSE days to fill in this run"
+        default: "10"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -q requests beautifulsoup4 python-dateutil
+
+      - name: Run tests
+        run: |
+          python tests/test_parsers.py
+          python tests/test_faults.py
+
+      - name: Get previous data
+        run: |
+          mkdir -p data
+          if git fetch --depth 1 origin data 2>/dev/null; then
+            git archive FETCH_HEAD data | tar -x -C . || echo "no data yet"
+          else
+            echo "no data branch yet - starting fresh"
+          fi
+
+      - name: Fetch
+        env:
+          BACKFILL_PAGES: ${{ github.event.inputs.backfill_pages || '2' }}
+          BACKFILL_DAYS: ${{ github.event.inputs.backfill_days || '10' }}
+          HISTORY_DAYS: "365"
+          LOOKBACK_DAYS: "1"
+          WATCHLIST: ${{ secrets.WATCHLIST }}
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scraper/fetch.py
+
+      - name: Check data before publishing
+        run: python tests/check_data.py data
+
+      - name: Publish data branch (one commit; only changed files are uploaded)
+        run: |
+          rm -rf _out && mkdir _out && cp -r data _out/data && touch _out/.nojekyll
+          find _out -name "*.tmp" -delete
+          git config user.name "regwatch-bot"
+          git config user.email "regwatch-bot@users.noreply.github.com"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/data.index"
+          git --work-tree=_out add -A
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -m "data: $(date -u +%Y-%m-%dT%H:%MZ)")
+          git push -q --force origin "$commit:refs/heads/data"
