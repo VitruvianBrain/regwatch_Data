@@ -73,13 +73,19 @@ def main():
 
         # 6. old day files pruned, future dates ignored
         os.makedirs(os.path.join(tmp, "days"), exist_ok=True)
-        old = (TODAY - dt.timedelta(days=f.KEEP_DAYS + 3)).strftime("%Y-%m-%d")
-        f.save_json(os.path.join(tmp, "days", old + ".json"), [it("NSE", 77, f.KEEP_DAYS + 3)])
+        keep = max(f.KEEP_DAYS, f.HISTORY_DAYS)
+        old = (TODAY - dt.timedelta(days=keep + 3)).strftime("%Y-%m-%d")
+        f.save_json(os.path.join(tmp, "days", old + ".json"), [it("NSE", 77, keep + 3)])
+        mid = (TODAY - dt.timedelta(days=f.KEEP_DAYS + 3)).strftime("%Y-%m-%d")  # inside history: must stay, even with backfill off
+        f.save_json(os.path.join(tmp, "days", mid + ".json"), [it("NSE", 78, f.KEEP_DAYS + 3)])
+        f.BACKFILL_DAYS, saved_bf = 0, f.BACKFILL_DAYS
         fut = it("NSE", 88); fut["date"] = "2099-01-01T10:00+05:30"
         setup(tmp, nse=lambda: good + [fut])
         f.run()
         names = os.listdir(os.path.join(tmp, "days"))
-        ok(old + ".json" not in names, "day file older than KEEP_DAYS must be deleted")
+        f.BACKFILL_DAYS = saved_bf
+        ok(old + ".json" not in names, "day file older than the history window must be deleted")
+        ok(mid + ".json" in names, "a run with backfill off must not delete history")
         ok("2099-01-01.json" not in names, "future-dated item must not create a file")
 
         # 7. undated item goes to today, no .tmp files left

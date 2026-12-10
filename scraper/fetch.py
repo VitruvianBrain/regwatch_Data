@@ -624,7 +624,8 @@ def backfill(state, now_dt, days_dir):
 def run():
     now_dt = dt.datetime.now(IST)
     now, today = iso(now_dt), now_dt.strftime("%Y-%m-%d")
-    keep_n = max(KEEP_DAYS, HISTORY_DAYS if BACKFILL_DAYS > 0 else 0)
+    # history never shrinks because of one run's setting (BACKFILL_DAYS=0 only pauses filling; it must not prune)
+    keep_n = max(KEEP_DAYS, HISTORY_DAYS)
     cut = (now_dt - dt.timedelta(days=keep_n - 1)).strftime("%Y-%m-%d")
     idx = load_json(os.path.join(DATA, "index.json"), {})
     status = idx.get("status") if isinstance(idx.get("status"), dict) else {}
